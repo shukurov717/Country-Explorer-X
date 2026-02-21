@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Country Explorer</title>
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:Segoe UI,sans-serif;
+}
+
+body{
+  min-height:100vh;
+  background:linear-gradient(-45deg,#0f2027,#203a43,#2c5364,#1c1c1c);
+  background-size:400% 400%;
+  animation:gradient 12s ease infinite;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  color:#fff;
+  transition:.4s;
+}
+
+@keyframes gradient{
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+
+.container{
+  width:100%;
+  max-width:1300px;
+  padding:30px;
+}
+
+header{
+  text-align:center;
+  margin-bottom:30px;
+}
+
+header h1{
+  font-size:3rem;
+  background:linear-gradient(90deg,#00f2ff,#ff00ea,#ffe600);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+/* SEARCH PANEL */
+
+.search-box{
+  display:flex;
+  justify-content:center;
+  gap:15px;
+  flex-wrap:wrap;
+  margin-bottom:30px;
+}
+
+.search-box input{
+  padding:14px 18px;
+  border:none;
+  border-radius:50px;
+  width:280px;
+  outline:none;
+  font-size:16px;
+  background:rgba(255,255,255,.1);
+  backdrop-filter:blur(10px);
+  color:#fff;
+  box-shadow:0 0 20px rgba(0,255,255,.2);
+}
+
+.search-box button{
+  padding:14px 25px;
+  border:none;
+  border-radius:50px;
+  font-weight:bold;
+  background:linear-gradient(45deg,#00f2ff,#ff00ea);
+  color:#fff;
+  transition:.4s;
+}
+
+.search-box button:hover{
+  transform:translateY(-3px);
+  box-shadow:0 10px 25px rgba(255,0,255,.4);
+}
+
+/* CARDS */
+
+#block{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:25px;
+}
+
+.card{
+  background:rgba(255,255,255,.08);
+  backdrop-filter:blur(20px);
+  padding:18px;
+  border-radius:25px;
+  box-shadow:0 0 30px rgba(0,255,255,.15);
+  transition:.4s;
+  transform-style:preserve-3d;
+}
+
+.card:hover{
+  transform:rotateY(5deg) rotateX(5deg) scale(1.03);
+  box-shadow:0 0 50px rgba(255,0,255,.4);
+}
+
+.card img{
+  width:100%;
+  height:160px;
+  object-fit:cover;
+  border-radius:15px;
+  margin-bottom:12px;
+}
+
+.card h3{
+  color:#00f2ff;
+  margin-bottom:8px;
+}
+
+.status{
+  text-align:center;
+  margin-bottom:20px;
+}
+
+.loader{
+  width:50px;
+  height:50px;
+  border:5px solid rgba(255,255,255,.2);
+  border-top:5px solid #00f2ff;
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+  margin:auto;
+}
+
+@keyframes spin{
+  to{transform:rotate(360deg);}
+}
+
+.toggle{
+  position:fixed;
+  top:20px;
+  right:20px;
+  padding:10px 18px;
+  border:none;
+  border-radius:30px;
+  background:#fff;
+  color:#000;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+body.light{
+  background:#f5f5f5;
+  color:#111;
+}
+
+body.light .card{
+  background:#fff;
+  color:#111;
+}
+
+body.light .search-box input{
+  background:#fff;
+  color:#000;
+}
+</style>
+</head>
+
+<body>
+
+<button class="toggle" onclick="toggleTheme()">Theme</button>
+
+<div class="container">
+<header>
+<h1>🌍 Country Explorer X</h1>
+</header>
+
+<div class="search-box">
+  <input type="text" id="input" placeholder="Enter country name...">
+  <button onclick="searchCountry()">Search</button>
+</div>
+
+<div class="status" id="status"></div>
+<div id="block"></div>
+
+</div>
+
+<script>
+
+const input=document.getElementById("input");
+const block=document.getElementById("block");
+const status=document.getElementById("status");
+
+async function searchCountry(){
+  const val=input.value.trim();
+  if(!val){
+    status.innerHTML="<span style='color:#ff4b4b;'>Country name kiriting!</span>";
+    return;
+  }
+
+  block.innerHTML="";
+  status.innerHTML='<div class="loader"></div>';
+
+  try{
+    const res=await fetch(`https://restcountries.com/v3.1/name/${val}`);
+    if(!res.ok) throw new Error("Country not found");
+
+    const data=await res.json();
+    status.textContent=`${data.length} ta natija topildi`;
+
+    data.forEach(c=>{
+      block.innerHTML+=`
+      <div class="card">
+        <img src="${c.flags.png}">
+        <h3>${c.name.common}</h3>
+        <p><b>Capital:</b> ${c.capital?.[0]||"—"}</p>
+        <p><b>Population:</b> ${c.population.toLocaleString()}</p>
+        <p><b>Region:</b> ${c.region}</p>
+        <p><b>Area:</b> ${c.area.toLocaleString()} km²</p>
+      </div>
+      `;
+    });
+
+  }catch(err){
+    status.innerHTML=`<span style="color:#ff4b4b;">❌ ${err.message}</span>`;
+  }
+}
+
+input.addEventListener("keypress",function(e){
+  if(e.key==="Enter"){
+    searchCountry();
+  }
+});
+
+function toggleTheme(){
+  document.body.classList.toggle("light");
+}
+
+</script>
+
+</body>
+</html>
